@@ -11,8 +11,8 @@
 # log and comments into review-context/, Claude answers with structured output, and a step
 # after it posts that. No transcript is uploaded (artifacts of public repositories are public).
 #
-# Sign-in: the federation rules in the Claude Console accept only this file on main, started
-# by a comment in a repository of the two owners below. The ids are not secret.
+# Sign-in: the federation rule github-review in the Claude Console accepts only this file on
+# main, started by a comment in a repository of nofuturekid or hellwand. The ids are not secret.
 name: review
 
 on:
@@ -95,9 +95,9 @@ jobs:
       - uses: nofuturekid/claude-workflows/claude@main
         id: claude
         with:
-          federation_rule_id: ${{ github.repository_owner_id == '7026230' && 'RULE_NOFUTUREKID' || 'RULE_HELLWAND' }}
+          federation_rule_id: fdrl_01WKwqbuRUZcZC6qGn7tDi1f
           organization_id: 6725b894-7759-4cd4-9036-16866fe9f900
-          service_account_id: SVAC_REVIEW
+          service_account_id: svac_01UoePV4wyo1DN76aRS8TiH1
           workspace_id: wrkspc_01SKxYPMmmZnx2xhNoQPNjj3
           effort: high
           tools: Read,Glob,Grep,Agent
