@@ -8,7 +8,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKError, ResultMessage, query
 
 AUDIENCE = "https://api.anthropic.com"
 # GitHub's identity token lives for minutes and is accepted once; the Claude API token
@@ -78,15 +78,22 @@ def options(env):
         system_prompt={"type": "preset", "preset": "claude_code"},
         output_format={"type": "json_schema", "schema": json.loads(env["INPUT_JSON_SCHEMA"])},
         cwd=env["GITHUB_WORKSPACE"],
-        env={"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"},
+        # Not CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: it replaces dontAsk by the default mode.
+        env={"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"},
+        stderr=lambda line: print(f"claude: {line[:500]}", flush=True),
     )
 
 
 async def ask(prompt, opts):
     result = None
-    async for message in query(prompt=prompt, options=opts):
-        if isinstance(message, ResultMessage):
-            result = message
+    try:
+        async for message in query(prompt=prompt, options=opts):
+            if isinstance(message, ResultMessage):
+                result = message
+    except ClaudeSDKError as error:
+        # Raised after an error result too; report() then has the details.
+        if result is None:
+            print(f"claude: {type(error).__name__}", flush=True)
     return result
 
 

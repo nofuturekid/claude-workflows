@@ -70,3 +70,15 @@ def test_error_text_is_shown_only_when_no_model_answered(tmp_path, capsys):
     assert "model text" not in capsys.readouterr().out
     run.report(result(is_error=True, total_cost_usd=0, result="Credit balance is too low"), tmp_path / "out")
     assert "Credit balance is too low" in capsys.readouterr().out
+
+
+def test_error_result_survives_the_exception_that_follows_it(env, monkeypatch):
+    """The SDK raises after an error result; the API's message must still reach the log."""
+    failed = object.__new__(run.ResultMessage)
+
+    async def query(prompt, options):
+        yield failed
+        raise run.ClaudeSDKError("exit code 1")
+
+    monkeypatch.setattr(run, "query", query)
+    assert asyncio.run(run.ask("p", None)) is failed
