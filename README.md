@@ -6,6 +6,9 @@ Shared GitHub Actions for running Claude in the repositories of `nofuturekid` an
 repository stores a key. The Agent SDK is used instead of `anthropics/claude-code-action` because the API credit included
 in the Claude plan covers the first and not the second.
 
+All runs share the monthly credit. When it is used up they fail until the next month; nothing is billed as long as the
+Console organization has no payment method.
+
 The sign-in accepts only repositories of these two owners. To use this elsewhere, copy it and use your own ids.
 
 ## Reviews
