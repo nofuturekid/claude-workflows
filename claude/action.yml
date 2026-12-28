@@ -1,0 +1,77 @@
+name: Run Claude
+description: >-
+  One Claude run through the Claude Agent SDK, signed in with workload identity federation
+  (no stored key). The job needs the permission "id-token: write".
+inputs:
+  prompt:
+    description: The task
+    required: true
+  tools:
+    description: Built-in tools that exist in the run, comma separated
+    default: Read,Glob,Grep
+  allowed_tools:
+    description: Permission rules that allow more than reads in the workspace, one per line
+    default: ""
+  disallowed_tools:
+    description: Permission rules denied on top of the built-in list, one per line
+    default: ""
+  mcp_servers:
+    description: 'MCP servers as JSON, {"name": {"command": ..., "args": [...]}}'
+    default: "{}"
+  json_schema:
+    description: JSON schema of the answer
+    required: true
+  model:
+    description: Model name or alias
+    default: opus
+  effort:
+    description: Effort level; empty for the model's default
+    default: ""
+  max_turns:
+    description: Turn limit
+    default: "120"
+  federation_rule_id:
+    description: Federation rule (fdrl_...)
+    required: true
+  organization_id:
+    description: Claude Console organization
+    required: true
+  service_account_id:
+    description: Service account (svac_...)
+    required: true
+  workspace_id:
+    description: Workspace (wrkspc_...)
+    required: true
+outputs:
+  structured_output:
+    description: The answer as JSON; empty when the run failed
+    value: ${{ steps.run.outputs.structured_output }}
+runs:
+  using: composite
+  steps:
+    - name: Install the Agent SDK
+      shell: bash
+      env:
+        REQUIREMENTS: ${{ github.action_path }}/requirements.txt
+      run: |
+        python3 -m venv "$RUNNER_TEMP/claude-sdk"
+        "$RUNNER_TEMP/claude-sdk/bin/pip" install --quiet --disable-pip-version-check --only-binary :all: --require-hashes -r "$REQUIREMENTS"
+    - name: Run Claude
+      id: run
+      shell: bash
+      env:
+        SCRIPT: ${{ github.action_path }}/run.py
+        INPUT_PROMPT: ${{ inputs.prompt }}
+        INPUT_TOOLS: ${{ inputs.tools }}
+        INPUT_ALLOWED_TOOLS: ${{ inputs.allowed_tools }}
+        INPUT_DISALLOWED_TOOLS: ${{ inputs.disallowed_tools }}
+        INPUT_MCP_SERVERS: ${{ inputs.mcp_servers }}
+        INPUT_JSON_SCHEMA: ${{ inputs.json_schema }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_EFFORT: ${{ inputs.effort }}
+        INPUT_MAX_TURNS: ${{ inputs.max_turns }}
+        ANTHROPIC_FEDERATION_RULE_ID: ${{ inputs.federation_rule_id }}
+        ANTHROPIC_ORGANIZATION_ID: ${{ inputs.organization_id }}
+        ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ inputs.service_account_id }}
+        ANTHROPIC_WORKSPACE_ID: ${{ inputs.workspace_id }}
+      run: exec "$RUNNER_TEMP/claude-sdk/bin/python" -I "$SCRIPT"
